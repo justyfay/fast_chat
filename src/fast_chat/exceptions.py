@@ -43,6 +43,11 @@ class ConversationNotFound(FastChatException):
     detail: str = "Беседа не найдена."
 
 
+class PaginationConflict(FastChatException):
+    status_code: int = status.HTTP_422_UNPROCESSABLE_ENTITY
+    detail: str = "Параметры before_id и after_id нельзя использовать вместе."
+
+
 class FailedDbSession(FastChatException):
     status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
     detail: str = "Не удалось получить объект сессии для работы с БД."
