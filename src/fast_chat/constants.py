@@ -26,3 +26,8 @@ class AuthData:
 
 class DatabaseData:
     UNIQUE_VIOLATION_SQLSTATE = "23505"
+
+
+class PaginationData:
+    DEFAULT_PAGE_SIZE = 50
+    MAX_PAGE_SIZE = 100

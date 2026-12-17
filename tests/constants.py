@@ -117,6 +117,7 @@ class MigrationTestData:
     BEFORE_USER_UNIQUE_REVISION = "b2c3d4e5f6a7"
     USER_UNIQUE_REVISION = "c3d4e5f6a7b8"
     BEFORE_CHAT_MODEL_REVISION = "c3d4e5f6a7b8"
+    BEFORE_CLIENT_MSG_ID_REVISION = "d4e5f6a7b8c9"
     OLD_MESSAGE_INSERT = (
         "INSERT INTO message (sender_id, recipient_id, body) VALUES ($1, $2, $3)"
     )
@@ -127,3 +128,9 @@ class MigrationTestData:
         'INSERT INTO "user" (email, username, full_name, hashed_password, created_at) '
         "VALUES ($1, $1, $2, 'hash', now())"
     )
+
+
+class PaginationTestData:
+    DEFAULT_SIZE = 50
+    MAX_SIZE = 100
+    MAX_RESPONSE_SECONDS = 0.1

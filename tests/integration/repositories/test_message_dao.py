@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import uuid4
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -38,7 +39,7 @@ async def test_get_chat_messages_returns_only_this_chat(
     await messages.add(chat_id=other_chat_id, sender_id=user_one, body="x")
 
     # Act
-    result = await messages.get_chat_messages(chat_id)
+    result = await messages.get_chat_messages(chat_id, limit=10)
 
     # Assert
     assert [m.body for m in result] == ["1", "2"]
@@ -56,3 +57,47 @@ async def test_error_find_by_forbidden_field(db_session: AsyncSession) -> None:
     # Act / Assert
     with pytest.raises(ValueError, match="body"):
         await MessageDAO(db_session).find_one_or_none(body="secret")
+
+
+async def test_add_idempotent_returns_existing_message_on_repeat(
+    db_session: AsyncSession,
+) -> None:
+    """Повторная вставка с тем же client_msg_id возвращает исходное сообщение и False"""
+    # Arrange
+    user_one = await _add_user(db_session, "Alisson Becker", "alisson@example.com")
+    user_two = await _add_user(db_session, "Thibaut Courtois", "courtois@example.com")
+    chat_id = await ChatDAO(db_session).get_or_create_direct(user_one, user_two)
+    messages = MessageDAO(db_session)
+    client_msg_id = uuid4()
+
+    # Act
+    first, first_created = await messages.add_idempotent(
+        chat_id, user_one, "a", client_msg_id
+    )
+    second, second_created = await messages.add_idempotent(
+        chat_id, user_one, "b", client_msg_id
+    )
+
+    # Assert
+    assert (first_created, second_created) == (True, False)
+    assert second.id == first.id
+    assert second.body == "a"
+
+
+async def test_add_idempotent_without_client_msg_id_always_creates(
+    db_session: AsyncSession,
+) -> None:
+    """Без client_msg_id каждая вставка создаёт новое сообщение"""
+    # Arrange
+    user_one = await _add_user(db_session, "Alisson Becker", "alisson@example.com")
+    user_two = await _add_user(db_session, "Thibaut Courtois", "courtois@example.com")
+    chat_id = await ChatDAO(db_session).get_or_create_direct(user_one, user_two)
+    messages = MessageDAO(db_session)
+
+    # Act
+    first, _ = await messages.add_idempotent(chat_id, user_one, "a", None)
+    second, second_created = await messages.add_idempotent(chat_id, user_one, "a", None)
+
+    # Assert
+    assert second_created is True
+    assert second.id != first.id
