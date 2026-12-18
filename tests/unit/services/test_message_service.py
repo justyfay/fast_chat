@@ -6,10 +6,10 @@ import pytest
 
 from fast_chat.exceptions import PaginationConflict, UserNotFound
 from fast_chat.services.chat import ChatService
-from fast_chat.services.message import MessageService
+from fast_chat.services.message import MessageService, TelegramNotice
 from fast_chat.utils.crypto import decrypt
 
-from ...utils.fakes import FakeMessageDAO
+from ...utils.fakes import FakeMessageDAO, FakeUserDAO
 
 ALISSON, COURTOIS = 1, 2
 
@@ -46,6 +46,30 @@ async def test_history_returns_decrypted_dialog_only(
 
     # Assert
     assert [m.body for m in history] == ["hello", "hi"]
+
+
+async def test_telegram_notice_only_for_recipient_with_linked_telegram(
+    message_service: MessageService, users_dao: FakeUserDAO
+) -> None:
+    """Уведомление TG получает только получатель с привязанным Telegram."""
+    # Arrange
+    linked = await users_dao.add(
+        full_name="Linked", email="linked@example.com", telegram_unic_code=555
+    )
+
+    # Act
+    notice = await message_service.get_telegram_notice(
+        "Alisson Becker", linked["id"], "привет"
+    )
+    unlinked = await message_service.get_telegram_notice(
+        "Alisson Becker", COURTOIS, "привет"
+    )
+    unknown = await message_service.get_telegram_notice("Alisson Becker", 99, "привет")
+
+    # Assert
+    assert notice == TelegramNotice(555, "привет", "Alisson Becker")
+    assert unlinked is None
+    assert unknown is None
 
 
 async def test_error_send_to_unknown_user(

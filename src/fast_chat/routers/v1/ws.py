@@ -124,19 +124,19 @@ async def websocket_endpoint(
                 )
 
             else:
-                async with services.user_service() as user_service:
-                    recipient_user: RowMapping = await user_service.get_by_id(
-                        recipient_id
+                async with services.message_service() as message_service:
+                    notice = await message_service.get_telegram_notice(
+                        current_user.full_name, recipient_id, validated_msg.body
                     )
 
-                if recipient_user.telegram_unic_code is not None:
+                if notice is not None:
                     logger.debug(
-                        f"Пользователь '{recipient_user.id}' оффлайн. Отправляем сообщение в Телеграм.",
+                        f"Пользователь '{recipient_id}' оффлайн. Отправляем сообщение в Телеграм.",
                     )
                     send_notification_to_telegram.delay(
-                        chat_id=recipient_user.telegram_unic_code,
-                        message=validated_msg.body,
-                        sender_name=current_user.full_name,
+                        chat_id=notice.chat_id,
+                        message=notice.message,
+                        sender_name=notice.sender_name,
                     )
 
             await send_to_user(sender_id, validated_msg.model_dump(mode="json"))
