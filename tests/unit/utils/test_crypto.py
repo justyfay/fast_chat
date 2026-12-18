@@ -1,6 +1,8 @@
 import pytest
+from cryptography.fernet import Fernet
 from faker import Faker
 
+from fast_chat.exceptions import MessageDecryptionError
 from fast_chat.utils.crypto import decrypt, encrypt
 
 
@@ -72,14 +74,21 @@ def test_encrypt_is_not_deterministic(faker: Faker) -> None:
     assert first != second
 
 
-def test_decrypt_returns_plain_text_as_is(faker: Faker) -> None:
-    """Расшифровка незашифрованного текста возвращает исходный текст"""
-    # TO-DO: Поправить после удаления fallback для незашифрованных сообщений
+def test_decrypt_rejects_plain_text(faker: Faker) -> None:
+    """Расшифровка не зашифрованного текста возвращает MessageDecryptionError"""
     # Arrange
     text = faker.sentence()
 
-    # Act
-    result = decrypt(text)
+    # Act / Assert
+    with pytest.raises(MessageDecryptionError):
+        decrypt(text)
 
-    # Assert
-    assert result == text
+
+def test_decrypt_rejects_token_encrypted_with_other_key(faker: Faker) -> None:
+    """Токен, зашифрованный другим ключом, не расшифровывается и возвращает MessageDecryptionError"""
+    # Arrange
+    token = Fernet(Fernet.generate_key()).encrypt(faker.sentence().encode()).decode()
+
+    # Act / Assert
+    with pytest.raises(MessageDecryptionError):
+        decrypt(token)

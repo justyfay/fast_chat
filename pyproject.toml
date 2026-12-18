@@ -61,6 +61,7 @@ DB_PORT = { value = "5432", skip_if_set = true }
 REDIS_HOST = { value = "localhost", skip_if_set = true }
 REDIS_PORT = { value = "6379", skip_if_set = true }
 SECRET_KEY = "test-secret-key-not-for-production"
+MESSAGE_ENCRYPTION_KEY = "YDUb0SdCv44FzxRT1uDrCvQ6cqwxVgDYWb8egIx7KSk="
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = "30"
 BOT_TOKEN = "123456:TEST-TOKEN"
