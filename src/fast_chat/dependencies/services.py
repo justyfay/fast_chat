@@ -55,12 +55,6 @@ class ConnectionServices:
                 MessageDAO(session), ChatDAO(session), UserDAO(session)
             )
 
-    @asynccontextmanager
-    async def user_service(self) -> AsyncIterator[UserService]:
-        """Сервис пользователей для чтения."""
-        async with self.session_factory() as session:
-            yield UserService(UserDAO(session))
-
 
 def get_connection_services(
     session_factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),

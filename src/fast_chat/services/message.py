@@ -17,6 +17,14 @@ class SendResult(NamedTuple):
     created: bool
 
 
+class TelegramNotice(NamedTuple):
+    """Уведомление в Telegram о сообщении, которое увидит офлайн-получатель."""
+
+    chat_id: int
+    message: str
+    sender_name: str
+
+
 class MessageService:
     """Отправка сообщений и история переписки. В БД тело сообщения хранится зашифрованным."""
 
@@ -81,6 +89,22 @@ class MessageService:
             client_msg_id=stored.client_msg_id,
         )
         return SendResult(message, created)
+
+    async def get_telegram_notice(
+        self, sender_name: str, recipient_id: int, body: str
+    ) -> TelegramNotice | None:
+        """
+        Возвращает уведомление в TG, если у получателя привязан Telegram.
+        Вызывается только для получателя без соединения, решение «онлайн/офлайн» принимает транспорт.
+
+        :param sender_name: Имя отправителя для текста уведомления
+        :param recipient_id: Идентификатор получателя
+        :param body: Текст сообщения
+        """
+        recipient = await self.users.find_one_or_none(id=recipient_id)
+        if recipient is None or recipient.get("telegram_unic_code") is None:
+            return None
+        return TelegramNotice(recipient["telegram_unic_code"], body, sender_name)
 
     async def get_history(
         self,
