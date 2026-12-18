@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     redis_password: str = ""
 
     secret_key: str
+    message_encryption_key: str
     algorithm: str
     access_token_expire_minutes: int
     refresh_token_expire_days: int = 7

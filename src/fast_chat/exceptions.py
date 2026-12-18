@@ -53,6 +53,11 @@ class FailedDbSession(FastChatException):
     detail: str = "Не удалось получить объект сессии для работы с БД."
 
 
+class MessageDecryptionError(FastChatException):
+    status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
+    detail: str = "Не удалось расшифровать сообщение. Обратитесь к администратору."
+
+
 class TooManyRequests(FastChatException):
     status_code: int = status.HTTP_429_TOO_MANY_REQUESTS
 

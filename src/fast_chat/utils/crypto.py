@@ -1,29 +1,22 @@
-import base64
-import hashlib
-
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 
 from fast_chat.config import settings
+from fast_chat.exceptions import MessageDecryptionError
 
-
-def _build_fernet() -> Fernet:
-    """Метод создает Fernet-ключ используя секретный ключ и алгоритм из env."""
-    key_bytes = hashlib.sha256(settings.secret_key.encode()).digest()
-    fernet_key = base64.urlsafe_b64encode(key_bytes)
-    return Fernet(fernet_key)
-
-
-_fernet = _build_fernet()
+_fernet = Fernet(settings.message_encryption_key.encode())
 
 
 def encrypt(text: str) -> str:
-    """Метод шифрует строку, возвращает base64-строку."""
+    """Метод шифрует строку ключом сообщений (`MESSAGE_ENCRYPTION_KEY`), возвращает base64-строку."""
     return _fernet.encrypt(text.encode()).decode()
 
 
 def decrypt(token: str) -> str:
-    """Метод дешифрует base64-строку. Если текст не зашифрован — возвращает как есть."""
+    """
+    Метод дешифрует base64-строку.
+    Токен, который не расшифровывается (битый или зашифрован другим ключом), возвращает MessageDecryptionError.
+    """
     try:
         return _fernet.decrypt(token.encode()).decode()
-    except Exception:
-        return token
+    except InvalidToken as exc:
+        raise MessageDecryptionError from exc
